@@ -1,0 +1,3 @@
+import {authorized,configuration,safeError} from '../../../lib/server';
+import {readSecrets,writeSecrets} from '../../../lib/settings';
+export async function POST(req:Request){try{const user=await authorized(req);if(Number(req.headers.get('content-length')??0)>25000)throw new Error('INVALID_INPUT');const raw=await req.text();if(raw.length>25000)throw new Error('INVALID_INPUT');const input=JSON.parse(raw);if(!input||Array.isArray(input)||typeof input!=='object')throw new Error('INVALID_INPUT');await writeSecrets(user.userId,input);return Response.json(configuration(await readSecrets(user.userId)),{headers:{'Cache-Control':'no-store'}})}catch(e){return Response.json({error:safeError(e)},{status:503})}}

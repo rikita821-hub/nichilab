@@ -1,0 +1,5 @@
+export async function importKey(hex:string){if(!/^[0-9a-f]{64}$/i.test(hex))throw new Error('SETTINGS_UNAVAILABLE');return crypto.subtle.importKey('raw',Uint8Array.from(hex.match(/../g)!,h=>parseInt(h,16)),'AES-GCM',false,['encrypt','decrypt']);}
+const to64=(a:Uint8Array)=>btoa(String.fromCharCode(...a));
+const from64=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export async function seal(owner:string,plaintext:string,hex:string){const iv=crypto.getRandomValues(new Uint8Array(12));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(owner)},await importKey(hex),new TextEncoder().encode(plaintext));return to64(iv)+'.'+to64(new Uint8Array(ciphertext));}
+export async function unseal(owner:string,sealed:string,hex:string){const parts=sealed.split('.');if(parts.length!==2)throw new Error('SETTINGS_UNAVAILABLE');const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(parts[0]),additionalData:new TextEncoder().encode(owner)},await importKey(hex),from64(parts[1]));return new TextDecoder().decode(plain);}

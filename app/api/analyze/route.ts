@@ -1,0 +1,3 @@
+import {authorized,safeError} from '../../../lib/server';
+import {runAnalysis} from '../../../lib/analysis';
+export async function POST(req:Request){try{const user=await authorized(req);if(Number(req.headers.get('content-length')??0)>6000)throw new Error('REQUEST_TOO_LARGE');const raw=await req.text();if(raw.length>6000)throw new Error('REQUEST_TOO_LARGE');const body=JSON.parse(raw);if(!body||Array.isArray(body)||typeof body!=='object')throw new Error('INVALID_INPUT');const result=await runAnalysis(user.userId,body);return Response.json(result,{headers:{'Cache-Control':'no-store'}});}catch(e){const code=safeError(e);return Response.json({error:code},{status:code==='AUTH_REQUIRED'?401:code==='INVALID_INPUT'?400:503});}}
